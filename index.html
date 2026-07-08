@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root{
+    --paper:#F6F4EE;
+    --paper-raised:#FFFFFF;
+    --ink:#232320;
+    --ink-soft:#5C5B54;
+    --ink-faint:#9B9A8F;
+    --line:#DEDBD1;
+    --line-strong:#C7C3B6;
+    --navy:#33415C;
+    --navy-soft:#E7EBF1;
+    --applied:#2E6E62;
+    --applied-bg:#E4EFEC;
+    --rejected:#9C4A3B;
+    --rejected-bg:#F3E6E2;
+    --radius:10px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:0 20px 100px;}
+  header.top{
+    position:sticky;top:0;z-index:20;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+    padding:18px 20px 14px;
+  }
+  header.top .inner{max-width:640px;margin:0 auto;display:flex;align-items:baseline;justify-content:space-between;}
+  .wordmark{
+    font-family:'Source Serif 4',serif;
+    font-style:italic;
+    font-size:22px;
+    font-weight:600;
+    letter-spacing:0.2px;
+  }
+  .wordmark span{color:var(--ink-soft);font-style:normal;font-size:12px;font-family:'IBM Plex Mono',monospace;letter-spacing:1px;text-transform:uppercase;margin-left:8px;}
+  .icon-btn{
+    background:none;border:none;color:var(--ink-soft);cursor:pointer;
+    padding:6px;border-radius:6px;display:flex;align-items:center;
+  }
+  .icon-btn:hover{background:var(--line);}
+  i.ti{font-size:19px;}
+
+  /* setup gate */
+  .gate{max-width:440px;margin:60px auto;padding:0 20px;}
+  .gate h1{font-family:'Source Serif 4',serif;font-style:italic;font-size:26px;margin:0 0 6px;}
+  .gate p{color:var(--ink-soft);font-size:14px;line-height:1.6;margin:0 0 28px;}
+  .field{margin-bottom:16px;}
+  .field label{display:block;font-size:12px;font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-soft);margin-bottom:6px;}
+  input,textarea,select{
+    width:100%;
+    background:var(--paper-raised);
+    border:1px solid var(--line-strong);
+    border-radius:8px;
+    padding:10px 12px;
+    font-family:'Inter',sans-serif;
+    font-size:14px;
+    color:var(--ink);
+  }
+  input:focus,textarea:focus,select:focus{outline:none;border-color:var(--navy);}
+  textarea{resize:vertical;min-height:60px;}
+  button.primary{
+    width:100%;
+    background:var(--navy);
+    color:#fff;
+    border:none;
+    border-radius:8px;
+    padding:11px;
+    font-size:14px;
+    font-weight:500;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  button.primary:hover{background:#28324a;}
+  button.secondary{
+    background:var(--paper-raised);
+    border:1px solid var(--line-strong);
+    color:var(--ink);
+    border-radius:8px;
+    padding:10px 14px;
+    font-size:13px;
+    cursor:pointer;
+    font-family:'Inter',sans-serif;
+  }
+  button.secondary:hover{background:var(--navy-soft);}
+  .gate-error{background:var(--rejected-bg);color:var(--rejected);font-size:13px;padding:10px 12px;border-radius:8px;margin-bottom:16px;display:none;}
+  .gate-note{font-size:12px;color:var(--ink-faint);line-height:1.6;margin-top:20px;}
+  .gate-note a{color:var(--navy);}
+
+  /* view toggle */
+  .toggle-row{display:flex;gap:6px;margin:20px 0 16px;}
+  .toggle-row button{
+    flex:1;
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    padding:8px;
+    font-size:13px;
+    font-family:'Inter',sans-serif;
+    cursor:pointer;
+    border-radius:8px;
+    color:var(--ink-soft);
+  }
+  .toggle-row button.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+
+  .period-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;}
+  .period-nav .label{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--ink-soft);}
+  .period-nav button{background:none;border:none;cursor:pointer;color:var(--ink-soft);padding:4px 8px;}
+  .period-nav button:hover{color:var(--ink);}
+
+  /* stats */
+  .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px;}
+  .stat-card{background:var(--paper-raised);border-radius:var(--radius);padding:12px 10px;text-align:center;border:1px solid var(--line);}
+  .stat-card .num{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:500;}
+  .stat-card .lbl{font-size:10.5px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.4px;margin-top:2px;}
+
+  .charts{display:none;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px;}
+  .charts.show{display:grid;}
+  .chart-card{background:var(--paper-raised);border:1px solid var(--line);border-radius:var(--radius);padding:14px;}
+  .chart-card .title{font-size:11px;text-transform:uppercase;letter-spacing:0.5px;color:var(--ink-faint);margin-bottom:8px;font-family:'IBM Plex Mono',monospace;}
+  .chart-card canvas{max-height:150px;}
+
+  /* add button + form */
+  .add-btn{
+    width:100%;
+    background:var(--paper-raised);
+    border:1px dashed var(--line-strong);
+    border-radius:var(--radius);
+    padding:12px;
+    color:var(--ink-soft);
+    font-size:13px;
+    cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:6px;
+    margin-bottom:20px;
+    font-family:'Inter',sans-serif;
+  }
+  .add-btn:hover{border-color:var(--navy);color:var(--navy);}
+
+  .form-card{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:18px;
+    margin-bottom:20px;
+    display:none;
+  }
+  .form-card.show{display:block;}
+  .form-card h3{font-family:'Source Serif 4',serif;font-style:italic;font-size:17px;margin:0 0 14px;}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .form-grid .full{grid-column:1/-1;}
+  .form-actions{display:flex;gap:8px;margin-top:16px;}
+  .form-actions button.primary{flex:2;}
+  .form-actions button.secondary{flex:1;}
+  .status-pick{display:flex;gap:8px;}
+  .status-pick label{
+    flex:1;border:1px solid var(--line-strong);border-radius:8px;padding:9px;
+    text-align:center;font-size:13px;cursor:pointer;color:var(--ink-soft);
+  }
+  .status-pick input{display:none;}
+  .status-pick input:checked + span{font-weight:500;}
+  .status-pick label.applied-opt:has(input:checked){background:var(--applied-bg);border-color:var(--applied);color:var(--applied);}
+  .status-pick label.rejected-opt:has(input:checked){background:var(--rejected-bg);border-color:var(--rejected);color:var(--rejected);}
+
+  /* feed */
+  .day-label{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.5px;margin:18px 0 8px;}
+  .day-label:first-child{margin-top:0;}
+  .card{
+    background:var(--paper-raised);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:13px 15px;
+    margin-bottom:9px;
+    cursor:pointer;
+  }
+  .card:hover{border-color:var(--line-strong);}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .card-pos{font-weight:500;font-size:14.5px;margin:0;}
+  .card-co{font-size:13px;color:var(--ink-soft);margin:2px 0 0;}
+  .pill{font-size:11px;padding:3px 10px;border-radius:20px;white-space:nowrap;font-weight:500;}
+  .pill.applied{background:var(--applied-bg);color:var(--applied);}
+  .pill.rejected{background:var(--rejected-bg);color:var(--rejected);}
+  .card-meta{display:flex;gap:14px;margin-top:9px;font-size:12px;color:var(--ink-faint);flex-wrap:wrap;}
+  .card-meta span{display:flex;align-items:center;gap:4px;}
+  .card-meta a{color:var(--navy);text-decoration:none;}
+  .card-meta a:hover{text-decoration:underline;}
+  .card-notes{font-size:12.5px;color:var(--ink-soft);margin-top:8px;line-height:1.5;border-top:1px solid var(--line);padding-top:8px;}
+
+  .empty{text-align:center;padding:50px 20px;color:var(--ink-faint);}
+  .empty i{font-size:26px;margin-bottom:10px;display:block;}
+
+  .sync-note{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);
+    background:var(--ink);color:#fff;font-size:12.5px;padding:8px 16px;border-radius:20px;
+    opacity:0;transition:opacity 0.25s;pointer-events:none;z-index:30;}
+  .sync-note.show{opacity:1;}
+
+  /* edit overlay */
+  .overlay{position:fixed;inset:0;background:rgba(35,35,32,0.4);display:none;align-items:flex-start;justify-content:center;padding:60px 16px;z-index:40;overflow-y:auto;}
+  .overlay.show{display:flex;}
+  .edit-card{background:var(--paper-raised);border-radius:12px;padding:20px;max-width:460px;width:100%;}
+  .edit-card h3{font-family:'Source Serif 4',serif;font-style:italic;font-size:17px;margin:0 0 14px;}
+  .edit-actions{display:flex;gap:8px;margin-top:16px;}
+  .edit-actions button.danger{background:none;border:1px solid var(--rejected);color:var(--rejected);border-radius:8px;padding:10px 14px;font-size:13px;cursor:pointer;font-family:'Inter',sans-serif;}
+
+  @media (max-width:420px){
+    .stats-row{grid-template-columns:repeat(2,1fr);}
+    .charts{grid-template-columns:1fr;}
+    .form-grid{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate">
+  <h1>Connect your log</h1>
+  <p>Your applications are stored in a private GitHub repo you control. Paste your details below &mdash; they're saved only in this browser.</p>
+  <div class="gate-error" id="gateError"></div>
+  <div class="field">
+    <label>GitHub username</label>
+    <input type="text" id="cfgOwner" placeholder="e.g. helena-dev" autocapitalize="off" autocorrect="off">
+  </div>
+  <div class="field">
+    <label>Private data repo name</label>
+    <input type="text" id="cfgRepo" placeholder="e.g. job-tracker-data" autocapitalize="off" autocorrect="off">
+  </div>
+  <div class="field">
+    <label>Personal access token</label>
+    <input type="password" id="cfgToken" placeholder="ghp_...">
+  </div>
+  <button class="primary" onclick="connectGitHub()">Connect</button>
+  <p class="gate-note">Need setup steps? See the README that came with this file for creating the repo and generating a token scoped just to it.</p>
+</div>
+
+<div id="app" style="display:none;">
+  <header class="top">
+    <div class="inner">
+      <div class="wordmark">Search Log <span id="connStatus">connected</span></div>
+      <button class="icon-btn" onclick="openSettings()" aria-label="Settings"><i class="ti ti-settings"></i></button>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="toggle-row">
+      <button id="weekBtn" class="active" onclick="setView('week')">Week</button>
+      <button id="monthBtn" onclick="setView('month')">Month</button>
+    </div>
+
+    <div class="period-nav">
+      <button onclick="shiftPeriod(-1)" aria-label="Previous"><i class="ti ti-chevron-left"></i></button>
+      <span class="label" id="periodLabel">-</span>
+      <button onclick="shiftPeriod(1)" aria-label="Next"><i class="ti ti-chevron-right"></i></button>
+    </div>
+
+    <div class="stats-row" id="statsRow"></div>
+
+    <div class="charts" id="chartsRow">
+      <div class="chart-card">
+        <div class="title">Status breakdown</div>
+        <canvas id="statusChart"></canvas>
+      </div>
+      <div class="chart-card">
+        <div class="title">By industry</div>
+        <canvas id="industryChart"></canvas>
+      </div>
+    </div>
+
+    <button class="add-btn" onclick="toggleForm()"><i class="ti ti-plus"></i> Log an application</button>
+
+    <div class="form-card" id="formCard">
+      <h3>New application</h3>
+      <div class="form-grid">
+        <div class="field full">
+          <label>Position</label>
+          <input type="text" id="fPosition" placeholder="Customer Success Manager">
+        </div>
+        <div class="field">
+          <label>Company</label>
+          <input type="text" id="fCompany" placeholder="Company name">
+        </div>
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="fDate">
+        </div>
+        <div class="field">
+          <label>Industry</label>
+          <input type="text" id="fIndustry" placeholder="e.g. SaaS">
+        </div>
+        <div class="field">
+          <label>Job link</label>
+          <input type="url" id="fLink" placeholder="https://...">
+        </div>
+        <div class="field full">
+          <label>Status</label>
+          <div class="status-pick">
+            <label class="applied-opt"><input type="radio" name="fStatus" value="applied" checked><span>Applied</span></label>
+            <label class="rejected-opt"><input type="radio" name="fStatus" value="rejected"><span>Rejected</span></label>
+          </div>
+        </div>
+        <div class="field full">
+          <label>Notes</label>
+          <textarea id="fNotes" placeholder="Anything worth remembering..."></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="primary" onclick="saveNew()">Save</button>
+        <button class="secondary" onclick="toggleForm()">Cancel</button>
+      </div>
+    </div>
+
+    <div id="feed"></div>
+  </div>
+</div>
+
+<div class="overlay" id="editOverlay">
+  <div class="edit-card">
+    <h3>Edit application</h3>
+    <div class="form-grid">
+      <div class="field full">
+        <label>Position</label>
+        <input type="text" id="ePosition">
+      </div>
+      <div class="field">
+        <label>Company</label>
+        <input type="text" id="eCompany">
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="eDate">
+      </div>
+      <div class="field">
+        <label>Industry</label>
+        <input type="text" id="eIndustry">
+      </div>
+      <div class="field">
+        <label>Job link</label>
+        <input type="url" id="eLink">
+      </div>
+      <div class="field full">
+        <label>Status</label>
+        <div class="status-pick">
+          <label class="applied-opt"><input type="radio" name="eStatus" value="applied"><span>Applied</span></label>
+          <label class="rejected-opt"><input type="radio" name="eStatus" value="rejected"><span>Rejected</span></label>
+        </div>
+      </div>
+      <div class="field full">
+        <label>Notes</label>
+        <textarea id="eNotes"></textarea>
+      </div>
+    </div>
+    <div class="edit-actions">
+      <button class="primary" onclick="saveEdit()">Save changes</button>
+      <button class="secondary" onclick="closeEdit()">Close</button>
+      <button class="danger" onclick="deleteEntry()">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div class="sync-note" id="syncNote">Saved</div>
+
+<script>
+let cfg = null;
+let entries = [];
+let fileSha = null;
+let currentView = 'week';
+let periodOffset = 0;
+let editingId = null;
+let statusChartInst = null;
+let industryChartInst = null;
+
+const DATA_PATH = 'data.json';
+
+function loadCfg(){
+  const raw = localStorage.getItem('jobtracker_cfg');
+  if(raw){ cfg = JSON.parse(raw); return true; }
+  return false;
+}
+function saveCfg(){ localStorage.setItem('jobtracker_cfg', JSON.stringify(cfg)); }
+
+async function ghGet(){
+  const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${DATA_PATH}`, {
+    headers: { Authorization: `token ${cfg.token}`, Accept: 'application/vnd.github+json' }
+  });
+  if(res.status === 404) return null;
+  if(!res.ok) throw new Error('read-failed-' + res.status);
+  return res.json();
+}
+async function ghPut(newEntries){
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(newEntries, null, 2))));
+  const body = { message: 'Update job tracker data', content };
+  if(fileSha) body.sha = fileSha;
+  const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}/contents/${DATA_PATH}`, {
+    method: 'PUT',
+    headers: { Authorization: `token ${cfg.token}`, Accept: 'application/vnd.github+json' },
+    body: JSON.stringify(body)
+  });
+  if(!res.ok) throw new Error('write-failed-' + res.status);
+  const json = await res.json();
+  fileSha = json.content.sha;
+}
+
+function decodeContent(b64){
+  return decodeURIComponent(escape(atob(b64.replace(/\n/g,''))));
+}
+
+async function connectGitHub(){
+  const owner = document.getElementById('cfgOwner').value.trim();
+  const repo = document.getElementById('cfgRepo').value.trim();
+  const token = document.getElementById('cfgToken').value.trim();
+  const errEl = document.getElementById('gateError');
+  errEl.style.display = 'none';
+  if(!owner || !repo || !token){
+    errEl.textContent = 'Fill in all three fields.';
+    errEl.style.display = 'block';
+    return;
+  }
+  cfg = { owner, repo, token };
+  try{
+    const file = await ghGet();
+    if(file){
+      fileSha = file.sha;
+      entries = JSON.parse(decodeContent(file.content));
+    } else {
+      entries = [];
+      await ghPut(entries);
+    }
+    saveCfg();
+    localStorage.setItem('jobtracker_cache', JSON.stringify(entries));
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('fDate').valueAsDate = new Date();
+    render();
+  }catch(e){
+    errEl.textContent = 'Could not connect. Check the username, repo name, and token permissions.';
+    errEl.style.display = 'block';
+  }
+}
+
+function openSettings(){
+  if(confirm('Disconnect this device from your GitHub repo? Your data stays safe on GitHub, this just clears local settings.')){
+    localStorage.removeItem('jobtracker_cfg');
+    localStorage.removeItem('jobtracker_cache');
+    location.reload();
+  }
+}
+
+async function persist(){
+  localStorage.setItem('jobtracker_cache', JSON.stringify(entries));
+  showSync('Saving...');
+  try{
+    await ghPut(entries);
+    showSync('Saved');
+  }catch(e){
+    showSync('Save failed, will retry');
+  }
+}
+function showSync(msg){
+  const el = document.getElementById('syncNote');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._syncT);
+  window._syncT = setTimeout(()=>el.classList.remove('show'), 1600);
+}
+
+function toggleForm(){
+  const el = document.getElementById('formCard');
+  el.classList.toggle('show');
+}
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+async function saveNew(){
+  const position = document.getElementById('fPosition').value.trim();
+  const company = document.getElementById('fCompany').value.trim();
+  if(!position || !company){ alert('Position and company are required.'); return; }
+  const entry = {
+    id: uid(),
+    position,
+    company,
+    date: document.getElementById('fDate').value || new Date().toISOString().slice(0,10),
+    industry: document.getElementById('fIndustry').value.trim(),
+    link: document.getElementById('fLink').value.trim(),
+    status: document.querySelector('input[name="fStatus"]:checked').value,
+    notes: document.getElementById('fNotes').value.trim()
+  };
+  entries.unshift(entry);
+  ['fPosition','fCompany','fIndustry','fLink','fNotes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('fDate').valueAsDate = new Date();
+  toggleForm();
+  render();
+  await persist();
+}
+
+function openEdit(id){
+  const e = entries.find(x=>x.id===id);
+  if(!e) return;
+  editingId = id;
+  document.getElementById('ePosition').value = e.position;
+  document.getElementById('eCompany').value = e.company;
+  document.getElementById('eDate').value = e.date;
+  document.getElementById('eIndustry').value = e.industry || '';
+  document.getElementById('eLink').value = e.link || '';
+  document.getElementById('eNotes').value = e.notes || '';
+  document.querySelector(`input[name="eStatus"][value="${e.status}"]`).checked = true;
+  document.getElementById('editOverlay').classList.add('show');
+}
+function closeEdit(){
+  document.getElementById('editOverlay').classList.remove('show');
+  editingId = null;
+}
+async function saveEdit(){
+  const e = entries.find(x=>x.id===editingId);
+  if(!e) return;
+  e.position = document.getElementById('ePosition').value.trim();
+  e.company = document.getElementById('eCompany').value.trim();
+  e.date = document.getElementById('eDate').value;
+  e.industry = document.getElementById('eIndustry').value.trim();
+  e.link = document.getElementById('eLink').value.trim();
+  e.notes = document.getElementById('eNotes').value.trim();
+  e.status = document.querySelector('input[name="eStatus"]:checked').value;
+  closeEdit();
+  render();
+  await persist();
+}
+async function deleteEntry(){
+  if(!confirm('Delete this application?')) return;
+  entries = entries.filter(x=>x.id!==editingId);
+  closeEdit();
+  render();
+  await persist();
+}
+
+function setView(view){
+  currentView = view;
+  periodOffset = 0;
+  document.getElementById('weekBtn').classList.toggle('active', view==='week');
+  document.getElementById('monthBtn').classList.toggle('active', view==='month');
+  document.getElementById('chartsRow').classList.toggle('show', view==='month');
+  render();
+}
+function shiftPeriod(dir){
+  periodOffset += dir;
+  render();
+}
+
+function getWeekRange(offset){
+  const now = new Date();
+  const day = now.getDay();
+  const diffToMonday = (day===0? -6 : 1-day);
+  const monday = new Date(now);
+  monday.setHours(0,0,0,0);
+  monday.setDate(now.getDate() + diffToMonday + offset*7);
+  const sunday = new Date(monday);
+  sunday.setDate(monday.getDate()+6);
+  return {start: monday, end: sunday};
+}
+function getMonthRange(offset){
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth()+offset, 1);
+  const end = new Date(now.getFullYear(), now.getMonth()+offset+1, 0);
+  return {start, end};
+}
+function fmtShort(d){ return d.toLocaleDateString('en-US', {month:'short', day:'numeric'}); }
+function fmtMonth(d){ return d.toLocaleDateString('en-US', {month:'long', year:'numeric'}); }
+
+function inRange(dateStr, start, end){
+  const d = new Date(dateStr + 'T00:00:00');
+  return d >= start && d <= end;
+}
+
+function render(){
+  let range, label;
+  if(currentView === 'week'){
+    range = getWeekRange(periodOffset);
+    label = periodOffset===0 ? 'This week' : `${fmtShort(range.start)} - ${fmtShort(range.end)}`;
+  } else {
+    range = getMonthRange(periodOffset);
+    label = fmtMonth(range.start);
+  }
+  document.getElementById('periodLabel').textContent = label;
+
+  const filtered = entries.filter(e => inRange(e.date, range.start, range.end));
+
+  renderStats(filtered);
+  if(currentView === 'month') renderCharts(filtered);
+  renderFeed(filtered);
+}
+
+function renderStats(list){
+  const applied = list.length;
+  const rejected = list.filter(e=>e.status==='rejected').length;
+  const active = applied - rejected;
+  const rate = applied ? Math.round((rejected/applied)*100) : 0;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-card"><div class="num">${applied}</div><div class="lbl">Logged</div></div>
+    <div class="stat-card"><div class="num">${active}</div><div class="lbl">Active</div></div>
+    <div class="stat-card"><div class="num">${rejected}</div><div class="lbl">Rejected</div></div>
+    <div class="stat-card"><div class="num">${rate}%</div><div class="lbl">Reject rate</div></div>
+  `;
+}
+
+function renderCharts(list){
+  const applied = list.filter(e=>e.status==='applied').length;
+  const rejected = list.filter(e=>e.status==='rejected').length;
+
+  if(statusChartInst) statusChartInst.destroy();
+  statusChartInst = new Chart(document.getElementById('statusChart'), {
+    type: 'pie',
+    data: {
+      labels: ['Applied','Rejected'],
+      datasets: [{ data: [applied, rejected], backgroundColor: ['#2E6E62','#9C4A3B'], borderWidth:0 }]
+    },
+    options: { plugins:{legend:{position:'bottom', labels:{boxWidth:10, font:{size:11}}}} }
+  });
+
+  const industryCounts = {};
+  list.forEach(e=>{
+    const key = e.industry ? e.industry.trim() : 'Unspecified';
+    industryCounts[key] = (industryCounts[key]||0) + 1;
+  });
+  const industryLabels = Object.keys(industryCounts);
+  const industryData = Object.values(industryCounts);
+  const palette = ['#33415C','#2E6E62','#9C4A3B','#7B6C9B','#B08B3E','#5C5B54'];
+
+  if(industryChartInst) industryChartInst.destroy();
+  industryChartInst = new Chart(document.getElementById('industryChart'), {
+    type: 'bar',
+    data: {
+      labels: industryLabels,
+      datasets: [{ data: industryData, backgroundColor: industryLabels.map((_,i)=>palette[i%palette.length]) }]
+    },
+    options: {
+      plugins:{legend:{display:false}},
+      scales:{ y:{beginAtZero:true, ticks:{stepSize:1, font:{size:10}}}, x:{ticks:{font:{size:9}}} }
+    }
+  });
+}
+
+function renderFeed(list){
+  const feed = document.getElementById('feed');
+  if(list.length === 0){
+    feed.innerHTML = `<div class="empty"><i class="ti ti-inbox"></i>Nothing logged for this period yet.</div>`;
+    return;
+  }
+  const sorted = [...list].sort((a,b)=> b.date.localeCompare(a.date));
+  const groups = {};
+  sorted.forEach(e=>{
+    (groups[e.date] = groups[e.date] || []).push(e);
+  });
+
+  const today = new Date().toISOString().slice(0,10);
+  const yesterday = new Date(Date.now()-86400000).toISOString().slice(0,10);
+
+  let html = '';
+  Object.keys(groups).forEach(date=>{
+    let label = new Date(date+'T00:00:00').toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric'});
+    if(date===today) label = 'Today';
+    else if(date===yesterday) label = 'Yesterday';
+    html += `<div class="day-label">${label}</div>`;
+    groups[date].forEach(e=>{
+      html += `
+        <div class="card" onclick="openEdit('${e.id}')">
+          <div class="card-top">
+            <div>
+              <p class="card-pos">${escapeHtml(e.position)}</p>
+              <p class="card-co">${escapeHtml(e.company)}</p>
+            </div>
+            <span class="pill ${e.status}">${e.status}</span>
+          </div>
+          ${(e.link || e.industry) ? `<div class="card-meta">
+            ${e.link ? `<span><i class="ti ti-external-link"></i><a href="${escapeAttr(e.link)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">job posting</a></span>` : ''}
+            ${e.industry ? `<span><i class="ti ti-building"></i>${escapeHtml(e.industry)}</span>` : ''}
+          </div>` : ''}
+          ${e.notes ? `<div class="card-notes">${escapeHtml(e.notes)}</div>` : ''}
+        </div>`;
+    });
+  });
+  feed.innerHTML = html;
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+function escapeAttr(s){
+  return s.replace(/"/g,'&quot;');
+}
+
+document.getElementById('editOverlay').addEventListener('click', (e)=>{
+  if(e.target.id === 'editOverlay') closeEdit();
+});
+
+(function init(){
+  if(loadCfg()){
+    const cached = localStorage.getItem('jobtracker_cache');
+    if(cached) entries = JSON.parse(cached);
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    document.getElementById('fDate').valueAsDate = new Date();
+    render();
+    ghGet().then(file=>{
+      if(file){
+        fileSha = file.sha;
+        entries = JSON.parse(decodeContent(file.content));
+        localStorage.setItem('jobtracker_cache', JSON.stringify(entries));
+        render();
+      }
+    }).catch(()=>{});
+  }
+})();
+</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+</body>
+</html>
